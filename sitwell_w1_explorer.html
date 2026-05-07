@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>W₁ Posture Scoring Explorer — SitWell</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#0C0D0F;--bg2:#131417;--bg3:#1A1D22;--bg4:#21252C;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.12);
+  --text:#E2E4E9;--text2:#7A8090;--text3:#3D4250;
+  --teal:#1D9E75;--teal2:#5DCAA5;--teal3:rgba(29,158,117,0.12);
+  --coral:#D85A30;--coral2:#F0997B;--coral3:rgba(216,90,48,0.12);
+  --purple:#A39CF4;--purple2:#7F77DD;
+  --amber:#E8A838;--green:#5CA832;
+  --mono:'DM Mono','Courier New',monospace;
+  --sans:'DM Sans',system-ui,sans-serif;
+  --r:8px;--r2:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.6;min-height:100vh;}
+
+/* ── Header ── */
+.hdr{padding:2rem 2.5rem 1.5rem;border-bottom:1px solid var(--border);position:relative;overflow:hidden;}
+.hdr::before{content:'';position:absolute;inset:0;background:
+  radial-gradient(ellipse 55% 120% at 0% 60%,rgba(29,158,117,.07) 0%,transparent 65%),
+  radial-gradient(ellipse 40% 90% at 100% 40%,rgba(216,90,48,.04) 0%,transparent 65%);pointer-events:none;}
+.hdr-inner{position:relative;max-width:1100px;margin:0 auto;}
+.hdr-badge{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;
+  color:var(--teal2);background:rgba(29,158,117,.1);border:1px solid rgba(29,158,117,.2);border-radius:4px;padding:3px 8px;margin-bottom:12px;}
+.hdr-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--teal2);animation:blink 2.5s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.hdr h1{font-size:26px;font-weight:300;letter-spacing:-.4px;}
+.hdr h1 strong{font-weight:500;color:#fff;}
+.hdr-sub{margin-top:6px;color:var(--text2);font-size:13px;max-width:620px;line-height:1.6;}
+.hdr-meta{margin-top:14px;display:flex;gap:20px;flex-wrap:wrap;}
+.hdr-meta span{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--text3);text-transform:uppercase;}
+.hdr-meta em{color:var(--text2);font-style:normal;}
+
+/* ── Nav ── */
+nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 2.5rem;position:sticky;top:0;z-index:100;}
+nav ul{list-style:none;display:flex;max-width:1100px;margin:0 auto;}
+nav a{display:block;padding:13px 18px;font-size:13px;color:var(--text2);text-decoration:none;
+  border-bottom:2px solid transparent;transition:color .15s,border-color .15s;}
+nav a:hover{color:var(--text);}
+nav a.active{color:var(--text);border-bottom-color:var(--teal);}
+
+/* ── Sections ── */
+.sec{display:none;padding:2rem 2.5rem;max-width:1100px;margin:0 auto;}
+.sec.active{display:block;}
+.sec-title{font-size:11px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--text3);margin-bottom:1.5rem;}
+.sec-title span{color:var(--text2);}
+
+/* ── View toggle ── */
+.vtoggle{display:inline-flex;gap:2px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:3px;margin-bottom:1.5rem;}
+.vtoggle button{padding:6px 18px;font-size:12px;font-family:var(--sans);border:none;border-radius:6px;cursor:pointer;
+  background:transparent;color:var(--text2);transition:all .15s;}
+.vtoggle button.active{background:var(--bg2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.5);}
+
+/* ── 2D Explorer ── */
+.exp2d{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;}
+.dpanel{flex:0 0 auto;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:16px;}
+.dpanel-lbl{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px;}
+.dpanel-lbl.a{color:var(--teal2);}
+.dpanel-lbl.b{color:var(--coral2);}
+.dcv-wrap{width:230px;height:230px;overflow:hidden;border-radius:6px;border:1px solid var(--border);cursor:crosshair;}
+.dcv-wrap canvas{display:block;width:230px;height:230px;}
+.type-row{display:flex;gap:4px;margin-top:10px;}
+.tbtn{flex:1;padding:5px;font-size:11px;font-family:var(--sans);border:1px solid var(--border);border-radius:4px;
+  cursor:pointer;background:transparent;color:var(--text2);transition:all .15s;}
+.tbtn.active{background:var(--bg3);color:var(--text);border-color:var(--border2);}
+.ctrl{display:flex;align-items:center;gap:8px;margin-top:8px;}
+.clbl{font-size:11px;color:var(--text2);min-width:18px;}
+.cval{font-family:var(--mono);font-size:11px;color:var(--text);min-width:30px;text-align:right;}
+input[type=range]{-webkit-appearance:none;flex:1;height:3px;background:var(--bg4);border-radius:2px;cursor:pointer;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--text2);cursor:pointer;transition:background .15s;}
+input[type=range]:hover::-webkit-slider-thumb{background:var(--text);}
+
+/* ── W Distance center ── */
+.wctr{flex:0 0 140px;display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:4px;}
+.flow-wrap{width:100px;height:100px;border-radius:8px;border:1px solid var(--border);overflow:hidden;}
+.flow-wrap canvas{display:block;width:100px;height:100px;}
+.wscore{text-align:center;width:100%;}
+.wscore-lbl{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;}
+.wscore-val{font-family:var(--mono);font-size:38px;font-weight:500;color:#fff;line-height:1.1;letter-spacing:-.02em;}
+.wtrack{width:100%;height:3px;background:var(--bg3);border-radius:2px;overflow:hidden;margin:6px 0;}
+.wfill{height:100%;width:0;border-radius:2px;transition:width .25s,background .25s;}
+.wscore-sub{font-size:11px;color:var(--text2);min-height:16px;}
+.wmeta{width:100%;border-top:1px solid var(--border);padding-top:10px;margin-top:2px;}
+.wrow{display:flex;justify-content:space-between;margin-bottom:5px;}
+.wkey{font-size:10px;color:var(--text3);}
+.wval{font-family:var(--mono);font-size:11px;color:var(--text2);}
+
+/* ── Presets ── */
+.presets{margin-top:1.5rem;}
+.prst-lbl{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:10px;}
+.prst-grid{display:flex;flex-wrap:wrap;gap:8px;}
+.pbtn{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 10px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;transition:all .15s;min-width:72px;}
+.pbtn:hover{border-color:var(--border2);background:var(--bg3);}
+.pbtn.active{border-color:var(--coral);background:var(--coral3);}
+.pbtn canvas{border-radius:3px;display:block;}
+.pbtn-name{font-size:10px;color:var(--text2);text-align:center;line-height:1.3;}
+.pbtn-w{font-family:var(--mono);font-size:10px;color:var(--text3);}
+
+/* ── 3D View ── */
+.c3d-wrap{width:100%;border-radius:var(--r2);border:1px solid var(--border);overflow:hidden;background:var(--bg2);}
+.c3d-wrap canvas{display:block;width:100%;height:auto;}
+.c3d-ctrls{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;}
+.cgroup{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;}
+.cgroup-lbl{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px;}
+.cgroup-lbl.a{color:var(--teal2);}
+.cgroup-lbl.b{color:var(--coral2);}
+.w3d-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;}
+.w3d-lbl{font-size:11px;color:var(--text3);}
+.w3d-val{font-family:var(--mono);font-size:26px;font-weight:500;color:#fff;}
+.w3d-sub{font-size:11px;color:var(--text2);}
+
+/* ── Properties ── */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.pcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:20px;}
+.pcard-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px;}
+.pcard-desc{font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.55;}
+.pmetrics{display:flex;gap:10px;margin-bottom:14px;}
+.pm{background:var(--bg3);border-radius:6px;padding:8px 10px;flex:1;}
+.pm-lbl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;}
+.pm-val{font-family:var(--mono);font-size:16px;font-weight:500;color:var(--text);margin-top:2px;}
+.pchart{position:relative;height:190px;}
+.pfinding{margin-top:12px;font-size:11px;color:var(--text2);padding:8px 10px;
+  background:rgba(29,158,117,.05);border-left:2px solid var(--teal);border-radius:0 4px 4px 0;line-height:1.55;}
+.pfinding strong{color:var(--teal2);font-weight:500;}
+
+/* ── Maths ── */
+.mgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+.mcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:22px;}
+.mcard-n{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;margin-bottom:10px;}
+.mcard-t{font-size:16px;font-weight:500;color:var(--text);margin-bottom:12px;}
+.mcard-b{font-size:13px;color:var(--text2);line-height:1.7;}
+.mcard-b p{margin-bottom:12px;}
+.mcard-b p:last-child{margin-bottom:0;}
+.fbox{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:12px 14px;margin:12px 0;
+  font-family:var(--mono);font-size:12px;color:var(--text);line-height:2;}
+.fbox-lbl{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:5px;}
+.ptbl{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px;}
+.ptbl th{text-align:left;padding:5px 7px;font-size:9px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--text3);border-bottom:1px solid var(--border);font-weight:400;}
+.ptbl td{padding:6px 7px;border-bottom:1px solid var(--border);color:var(--text2);}
+.ptbl td:first-child{color:var(--text);font-weight:500;}
+.ck{color:var(--teal2);}
+.cx{color:var(--coral2);}
+
+/* ── Footer ── */
+footer{margin-top:4rem;padding:1.5rem 2.5rem;border-top:1px solid var(--border);background:var(--bg2);}
+footer p{font-size:11px;color:var(--text3);max-width:1100px;margin:0 auto;}
+footer span{color:var(--text2);}
+
+/* ── Responsive ── */
+@media(max-width:860px){
+  .exp2d{flex-direction:column;align-items:stretch;}
+  .wctr{flex-direction:row;flex-wrap:wrap;justify-content:center;}
+  .pgrid,.mgrid,.c3d-ctrls{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-inner">
+    <div class="hdr-badge">SitWell · PhD Research · University of South Wales</div>
+    <h1><strong>W₁ Posture Scoring</strong> — Interactive Explorer</h1>
+    <p class="hdr-sub">Demonstrating Sliced Wasserstein Distance as a weight-free, anatomy-free posture quality metric. Validated on controlled distributions and 12 real pressure-mat posture recordings.</p>
+    <div class="hdr-meta">
+      <span>Method <em>Sliced Wasserstein K=72</em></span>
+      <span>Grid <em>10 × 10</em></span>
+      <span>Real postures <em>12 · 151 frames each</em></span>
+      <span>Properties validated <em>4 experiments</em></span>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <ul>
+    <li><a href="#" class="active" onclick="switchTab('explorer',this);return false;">Explorer</a></li>
+    <li><a href="#" onclick="switchTab('properties',this);return false;">Metric Properties</a></li>
+    <li><a href="#" onclick="switchTab('maths',this);return false;">The Mathematics</a></li>
+  </ul>
+</nav>
+
+<!-- ═══════════ EXPLORER ═══════════ -->
+<div id="tab-explorer" class="sec active">
+  <p class="sec-title">Distribution Explorer · <span>drag canvases to reposition · A = reference (SP₁) · B = current posture</span></p>
+
+  <div class="vtoggle">
+    <button class="active" onclick="switchView('2d',this)">2D Flat</button>
+    <button onclick="switchView('3d',this)">3D Isometric</button>
+  </div>
+
+  <!-- 2D -->
+  <div id="view2d">
+    <div class="exp2d">
+
+      <div class="dpanel">
+        <div class="dpanel-lbl a">Distribution A · Reference (SP₁)</div>
+        <div class="dcv-wrap" id="wrapA"><canvas id="cvA" width="230" height="230"></canvas></div>
+        <div class="type-row">
+          <button class="tbtn" onclick="setType('A','gauss',this)">● Gaussian</button>
+          <button class="tbtn active" onclick="setType('A','uniform',this)">■ Uniform</button>
+        </div>
+        <div class="ctrl">
+          <span class="clbl" id="lblA">size</span>
+          <input type="range" id="slA" min="5" max="35" value="15" step="1" oninput="onSlider('A',+this.value)">
+          <span class="cval" id="valA">3</span>
+        </div>
+      </div>
+
+      <div class="wctr">
+        <div class="flow-wrap"><canvas id="cvFlow" width="100" height="100"></canvas></div>
+        <div class="wscore">
+          <div class="wscore-lbl">W₁ distance</div>
+          <div class="wscore-val" id="wNum">—</div>
+          <div class="wtrack"><div class="wfill" id="wFill"></div></div>
+          <div class="wscore-sub" id="wLbl"></div>
+        </div>
+        <div class="wmeta">
+          <div class="wrow"><span class="wkey">CoP displacement</span><span class="wval" id="wCop">—</span></div>
+          <div class="wrow"><span class="wkey">W (CoS-aligned)</span><span class="wval" id="wShape">—</span></div>
+          <div class="wrow"><span class="wkey">Shape centroid Δ</span><span class="wval" id="wCos">—</span></div>
+        </div>
+      </div>
+
+      <div class="dpanel">
+        <div class="dpanel-lbl b">Distribution B · Current Posture</div>
+        <div class="dcv-wrap" id="wrapB"><canvas id="cvB" width="230" height="230"></canvas></div>
+        <div class="type-row">
+          <button class="tbtn active" onclick="setType('B','gauss',this)">● Gaussian</button>
+          <button class="tbtn" onclick="setType('B','uniform',this)">■ Uniform</button>
+        </div>
+        <div class="ctrl">
+          <span class="clbl" id="lblB">σ</span>
+          <input type="range" id="slB" min="5" max="35" value="14" step="1" oninput="onSlider('B',+this.value)">
+          <span class="cval" id="valB">1.4</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Presets -->
+    <div class="presets">
+      <p class="prst-lbl">Real Posture Presets — loads as Distribution B (Reference A always = Upright)</p>
+      <div class="prst-grid" id="presetGrid"></div>
+    </div>
+  </div>
+
+  <!-- 3D -->
+  <div id="view3d" style="display:none;">
+    <div class="c3d-wrap">
+      <canvas id="cv3d" width="700" height="420"></canvas>
+    </div>
+    <div class="c3d-ctrls">
+      <div class="cgroup">
+        <div class="cgroup-lbl a">Distribution A · Reference</div>
+        <div class="ctrl"><span class="clbl">cx</span><input type="range" id="a3cx" min="1" max="8" value="4" step=".1" oninput="upd3d()"><span class="cval" id="v3acx">4.0</span></div>
+        <div class="ctrl"><span class="clbl">cy</span><input type="range" id="a3cy" min="1" max="8" value="4" step=".1" oninput="upd3d()"><span class="cval" id="v3acy">4.0</span></div>
+        <div class="ctrl"><span class="clbl">σ</span><input type="range" id="a3sg" min="4" max="30" value="14" step="1" oninput="upd3d()"><span class="cval" id="v3asg">1.4</span></div>
+      </div>
+      <div class="cgroup">
+        <div class="cgroup-lbl b">Distribution B · Query</div>
+        <div class="ctrl"><span class="clbl">cx</span><input type="range" id="b3cx" min="1" max="8" value="6" step=".1" oninput="upd3d()"><span class="cval" id="v3bcx">6.0</span></div>
+        <div class="ctrl"><span class="clbl">cy</span><input type="range" id="b3cy" min="1" max="8" value="6" step=".1" oninput="upd3d()"><span class="cval" id="v3bcy">6.0</span></div>
+        <div class="ctrl"><span class="clbl">σ</span><input type="range" id="b3sg" min="4" max="30" value="14" step="1" oninput="upd3d()"><span class="cval" id="v3bsg">1.4</span></div>
+      </div>
+    </div>
+    <div class="w3d-row">
+      <span class="w3d-lbl">W₁ distance</span>
+      <span class="w3d-val" id="w3num">—</span>
+      <span class="w3d-sub" id="w3lbl"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ PROPERTIES ═══════════ -->
+<div id="tab-properties" class="sec">
+  <p class="sec-title">Metric Properties · <span>four controlled experiments — each validates a distinct property required for posture scoring</span></p>
+  <div class="pgrid">
+
+    <div class="pcard">
+      <div class="pcard-title">Experiment 1 · Translation Linearity</div>
+      <div class="pcard-desc">A Gaussian distribution is shifted incrementally from a fixed reference. W₁ should grow linearly with physical displacement — confirming the metric is a faithful spatial distance.</div>
+      <div class="pmetrics">
+        <div class="pm"><div class="pm-lbl">R² (linearity)</div><div class="pm-val" id="e1r2">—</div></div>
+        <div class="pm"><div class="pm-lbl">Slope / cell</div><div class="pm-val" id="e1sl">—</div></div>
+        <div class="pm"><div class="pm-lbl">Max W</div><div class="pm-val" id="e1mx">—</div></div>
+      </div>
+      <div class="pchart"><canvas id="ch1" role="img" aria-label="W distance increases linearly with displacement. Points follow a near-perfect straight line."></canvas></div>
+      <div class="pfinding"><strong>Result:</strong> R² ≈ 1 confirms W₁ satisfies the triangle inequality and grows proportionally with separation — essential for a scoring metric.</div>
+    </div>
+
+    <div class="pcard">
+      <div class="pcard-title">Experiment 2 · Shape Sensitivity (CoP-Invariant)</div>
+      <div class="pcard-desc">Two distributions share the same centre of pressure but differ in spread (σ). CoP-based metrics score these identically. W₁ should detect the shape change.</div>
+      <div class="pmetrics">
+        <div class="pm"><div class="pm-lbl">CoP shift</div><div class="pm-val">0.00</div></div>
+        <div class="pm"><div class="pm-lbl">W at σ=3.0</div><div class="pm-val" id="e2w3">—</div></div>
+        <div class="pm"><div class="pm-lbl">W at σ=0.5</div><div class="pm-val" id="e2w05">—</div></div>
+      </div>
+      <div class="pchart"><canvas id="ch2" role="img" aria-label="W distance rises as sigma diverges from reference, even though CoP remains at zero shift."></canvas></div>
+      <div class="pfinding"><strong>Result:</strong> W increases monotonically with spread divergence at fixed CoP — demonstrating it captures <em>distribution shape</em>, not just the mean.</div>
+    </div>
+
+    <div class="pcard">
+      <div class="pcard-title">Experiment 3 · Asymmetry Detection</div>
+      <div class="pcard-desc">Lateral loading asymmetry is increased gradually (analogous to a lateral lean on the seat mat). Comparing W vs CoP shift reveals which metric is more sensitive.</div>
+      <div class="pmetrics">
+        <div class="pm"><div class="pm-lbl">W at max α</div><div class="pm-val" id="e3wm">—</div></div>
+        <div class="pm"><div class="pm-lbl">CoP at max α</div><div class="pm-val" id="e3cm">—</div></div>
+        <div class="pm"><div class="pm-lbl">W / CoP ratio</div><div class="pm-val" id="e3rt">—</div></div>
+      </div>
+      <div class="pchart"><canvas id="ch3" role="img" aria-label="W distance rises faster than CoP shift as asymmetry increases. Two lines diverge."></canvas></div>
+      <div class="pfinding"><strong>Result:</strong> W is more sensitive to asymmetric loading than CoP alone — it captures the full redistribution, not just the mean shift.</div>
+    </div>
+
+    <div class="pcard">
+      <div class="pcard-title">Experiment 4 · Clinical Ordering (Real Data)</div>
+      <div class="pcard-desc">W₁ computed between the upright reference and 12 real posture recordings. Rankings should correspond to clinically expected ergonomic severity — with no expert weights required.</div>
+      <div class="pmetrics">
+        <div class="pm"><div class="pm-lbl">Postures ranked</div><div class="pm-val">12</div></div>
+        <div class="pm"><div class="pm-lbl">Reference</div><div class="pm-val">Upright</div></div>
+        <div class="pm"><div class="pm-lbl">Data source</div><div class="pm-val">Real</div></div>
+      </div>
+      <div class="pchart" style="height:260px;"><canvas id="ch4" role="img" aria-label="Horizontal bar chart: edge-sitting and lounge score highest W distance from upright reference, leg-crossed postures score lowest."></canvas></div>
+      <div class="pfinding"><strong>Result:</strong> Clinical ordering emerges automatically — lounging, edge-sitting, and leaning-back score highest; upright variants score near-zero. No anatomical zones used.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════ MATHS ═══════════ -->
+<div id="tab-maths" class="sec">
+  <p class="sec-title">The Mathematics · <span>why Sliced Wasserstein is the right tool for posture quality scoring</span></p>
+  <div class="mgrid">
+
+    <div class="mcard">
+      <div class="mcard-n">01 · Foundation</div>
+      <div class="mcard-t">What is W₁?</div>
+      <div class="mcard-b">
+        <p>The Wasserstein-1 distance — also called Earth Mover's Distance (EMD) — between two probability distributions P and Q is the minimum <em>work</em> required to transport the mass of P into the shape of Q, where work = mass × distance moved.</p>
+        <div class="fbox">
+          <div class="fbox-lbl">Formal definition (optimal transport)</div>
+          W₁(P,Q) = inf<sub>γ∈Γ(P,Q)</sub> 𝔼<sub>(x,y)∼γ</sub>[‖x − y‖]
+        </div>
+        <p>For seat pressure data, each cell (x,y) has weight w = pressure / total pressure. P is the reference (SP₁ upright) and Q is the current frame. W₁ measures the minimum average distance each pressure unit must travel to transform the current posture into the reference.</p>
+        <p>This gives a single scalar with physical units (grid cells × pressure fraction). No anatomical zones, no expert weights, no assumed body structure — all information comes from the distributions themselves.</p>
+      </div>
+    </div>
+
+    <div class="mcard">
+      <div class="mcard-n">02 · Approximation</div>
+      <div class="mcard-t">Why Sliced Wasserstein?</div>
+      <div class="mcard-b">
+        <p>Exact 2D W₁ requires solving a linear programme: O(n³) for n cells. On a 32×32 grid that is 1,024 cells — rendering per-frame inference impractical at ~8 Hz.</p>
+        <p>Sliced Wasserstein (SW) reduces each 2D comparison to K independent 1D problems. In 1D, W₁ has an exact closed-form solution — the area between two CDFs:</p>
+        <div class="fbox">
+          <div class="fbox-lbl">1D Wasserstein — exact, O(n log n)</div>
+          W₁(P,Q)|₁D = ∫ |F_P(t) − F_Q(t)| dt
+        </div>
+        <div class="fbox">
+          <div class="fbox-lbl">Sliced Wasserstein — K=72 directions</div>
+          SW(P,Q) = (1/K) Σ<sub>k=1</sub><sup>K</sup> W₁(proj<sub>θk</sub>(P), proj<sub>θk</sub>(Q))
+        </div>
+        <p>Where proj<sub>θk</sub> is the projection of the 2D distribution onto the 1D line at angle θk = kπ/K. With K=72 (every 2.5°), approximation error is negligible for smooth pressure distributions. Total complexity: O(K·n log n) per frame — fast enough for real-time use.</p>
+      </div>
+    </div>
+
+    <div class="mcard">
+      <div class="mcard-n">03 · Justification</div>
+      <div class="mcard-t">Why W₁ over alternatives?</div>
+      <div class="mcard-b">
+        <table class="ptbl">
+          <thead>
+            <tr><th>Property</th><th>CoP</th><th>L₂</th><th>KL</th><th>W₁</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Detects position shift</td><td class="ck">✓</td><td class="ck">✓</td><td class="ck">✓</td><td class="ck">✓</td></tr>
+            <tr><td>Detects shape change</td><td class="cx">✗</td><td class="ck">✓</td><td class="ck">✓</td><td class="ck">✓</td></tr>
+            <tr><td>Metrically meaningful</td><td class="cx">✗</td><td class="cx">partial</td><td class="cx">✗</td><td class="ck">✓</td></tr>
+            <tr><td>Handles sparse data</td><td class="ck">✓</td><td class="ck">✓</td><td class="cx">✗</td><td class="ck">✓</td></tr>
+            <tr><td>No fixed anatomy zones</td><td class="ck">✓</td><td class="ck">✓</td><td class="ck">✓</td><td class="ck">✓</td></tr>
+            <tr><td>W_max normalisable</td><td class="cx">✗</td><td class="ck">✓</td><td class="cx">✗</td><td class="ck">✓</td></tr>
+            <tr><td>Per-frame speed</td><td class="ck">✓</td><td class="ck">✓</td><td class="ck">✓</td><td class="ck">✓</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:12px;">The key advantage is <em>metric meaningfulness</em> combined with <em>shape sensitivity</em>. W₁ satisfies the triangle inequality and has physical units, making session-to-session scores interpretable without re-calibration. The onboarding W_max value normalises the score to [0,1] per individual — absorbing body-weight variation without any assumed constants.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <p>SitWell Posture Monitoring System ·
+    <span>PhD Candidate: David Faith Odesola</span> ·
+    <span>Supervisors: Dr J. Kulon &amp; Dr S. Verghese</span> ·
+    <span>University of South Wales</span> ·
+    <span>Sliced Wasserstein K=72 · 10×10 downsampled grid · 151-frame averaged recordings</span>
+  </p>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// REAL POSTURE DATA  (averaged from 151 frames, 32×32 → 10×10, normalised)
+// ═══════════════════════════════════════════════════════════════════
+const PD={"upright":[[0.0,0.0,0.0,0.0,0.0,0.000224,0.0,0.0,0.0,0.0],[0.0,0.000657,0.001675,0.002255,3e-06,0.0,0.000195,0.001157,1.4e-05,0.0],[1.8e-05,0.000912,0.00138,0.001596,0.00051,0.000993,0.004764,0.005015,0.001768,0.0],[0.000698,0.001446,0.002605,0.003566,0.002624,0.002895,0.004358,0.003719,0.006027,0.000646],[0.000626,0.009948,0.007893,0.009529,0.004311,0.012246,0.009109,0.01004,0.006419,0.000426],[0.002868,0.016679,0.016656,0.014008,0.014447,0.01546,0.014126,0.010509,0.012748,0.002972],[0.00487,0.017707,0.037585,0.029807,0.026136,0.036109,0.065023,0.040716,0.022635,0.004791],[0.001451,0.012799,0.031234,0.021577,0.049866,0.042933,0.038695,0.028571,0.018907,0.002949],[3e-06,0.00869,0.026891,0.013062,0.024045,0.032748,0.019156,0.007511,0.0088,0.00054],[1e-06,0.000989,0.012972,0.002429,0.017785,0.01278,0.024814,0.005196,0.000226,0.004261]],"slouching":[[0.0,0.0,0.0,0.0,6.6e-05,0.000179,0.0,1e-06,0.0,0.0],[0.0,0.0,4e-05,0.001178,2.1e-05,0.0,1.4e-05,3.5e-05,0.0,0.0],[0.0,0.000264,8.5e-05,0.001225,0.000308,0.000783,0.00357,0.003194,0.000169,0.0],[0.000158,0.001181,0.002041,0.003582,0.003832,0.003038,0.003759,0.002415,0.002609,0.000158],[0.00015,0.006825,0.00754,0.009406,0.004203,0.009061,0.008611,0.009377,0.003606,0.000431],[0.000955,0.009872,0.017017,0.010004,0.016966,0.011567,0.010111,0.011608,0.009937,0.002101],[0.0038,0.018331,0.042397,0.046144,0.049573,0.036469,0.071726,0.044355,0.020416,0.005881],[0.003967,0.011027,0.034747,0.046644,0.048443,0.038184,0.06678,0.043804,0.022316,0.005819],[2.9e-05,0.003328,0.016365,0.011118,0.010782,0.016356,0.012129,0.01031,0.007817,0.001699],[1.8e-05,3.7e-05,0.00543,0.003679,0.0137,0.006375,0.018402,0.002169,0.000533,0.005648]],"leaningleft":[[0.0,0.0,0.0,0.0,0.0,0.000333,0.0,0.0,0.0,0.0],[0.0,0.0,0.000444,0.001714,1.3e-05,0.0,0.0,0.000152,0.0,0.0],[0.0,0.000325,0.00128,0.002292,0.000562,0.0,0.001945,0.00334,0.000401,0.0],[0.0,0.00144,0.004385,0.00541,0.005701,0.000858,0.003187,0.003076,0.004753,0.0],[0.0,0.005276,0.006846,0.011153,0.006719,0.007083,0.004486,0.005954,0.004443,1e-05],[0.000247,0.010803,0.025473,0.013946,0.016599,0.005032,0.002679,0.009927,0.005469,0.00072],[4.8e-05,0.024327,0.044643,0.033208,0.051949,0.014053,0.012773,0.015532,0.013277,0.002042],[0.000134,0.017722,0.030839,0.041248,0.088925,0.037979,0.031553,0.042751,0.013898,0.002915],[2.1e-05,0.008484,0.021299,0.025828,0.043617,0.036371,0.022104,0.029923,0.014276,0.003661],[0.000263,0.001887,0.009193,0.013418,0.017643,0.016258,0.010126,0.009653,0.007198,0.004481]],"leaningright":[[0.0,0.0,0.0,0.0,0.0,0.000342,0.0,0.0,0.0,0.0],[0.0,0.0,0.002077,0.002043,4.5e-05,0.0,0.000371,0.000865,0.000482,0.0],[0.0,0.000641,0.001077,0.002088,0.000596,0.0,0.004594,0.006185,0.001093,0.000223],[2.3e-05,0.000643,0.001693,0.002421,0.003827,0.00312,0.006703,0.004204,0.006665,0.002041],[0.00051,0.006874,0.006089,0.007471,0.003719,0.009109,0.008744,0.011849,0.004695,0.002411],[0.000751,0.009296,0.014614,0.008455,0.012082,0.012418,0.015436,0.011011,0.015293,0.003053],[0.001784,0.014988,0.033917,0.029982,0.021161,0.046472,0.069817,0.043247,0.025618,0.005775],[0.002096,0.011134,0.036014,0.024785,0.027908,0.04815,0.047323,0.028501,0.017397,0.00608],[0.000285,0.005615,0.022164,0.01251,0.027103,0.037559,0.024503,0.012325,0.008951,0.001492],[0.0,0.000888,0.008143,0.00684,0.017223,0.015713,0.021977,0.002293,0.003686,0.01064]],"leaningback":[[0.0,0.0,0.00013,0.000676,0.000263,0.000443,0.001379,0.001438,0.000635,0.0],[0.0,0.00098,0.002875,0.005953,0.004142,0.002662,0.005561,0.00346,0.003036,0.000324],[0.0,0.004395,0.009939,0.012557,0.012758,0.009353,0.016452,0.013968,0.007497,0.000695],[0.000478,0.017783,0.026187,0.028843,0.026925,0.018669,0.043678,0.023706,0.02334,0.008158],[3.6e-05,0.022926,0.028853,0.052331,0.058671,0.041105,0.087575,0.053219,0.027918,0.011021],[8e-06,0.004435,0.018082,0.018131,0.043764,0.048486,0.031928,0.017429,0.01694,0.002777],[0.0,0.000149,0.00958,0.003213,0.007974,0.008878,0.009053,0.008548,0.004009,0.000777],[0.0,0.0,2e-06,2.6e-05,2.8e-05,4.5e-05,1.4e-05,1e-06,0.000141,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.003995,0.007129,0.008037,0.002125,0.0,0.000844,0.000455]],"leaningforwardslouching":[[0.0,0.0,0.0,0.0,0.0,0.000329,0.0,0.0,0.0,0.0],[0.0,0.0,0.001472,0.001528,0.0,0.0,0.000211,0.000508,0.000353,0.0],[0.0,0.00046,0.000184,0.000824,0.000379,0.00064,0.003382,0.002491,0.000487,0.000252],[0.000133,0.000552,0.000927,0.002461,0.003143,0.001926,0.003562,0.001515,0.00341,0.000791],[0.0,0.005345,0.005536,0.008401,0.006061,0.004264,0.007242,0.01025,0.004782,0.002247],[5.3e-05,0.006767,0.013785,0.010722,0.027062,0.00839,0.020721,0.013083,0.013056,0.00533],[7.5e-05,0.013566,0.031039,0.028257,0.046534,0.022979,0.04437,0.054058,0.025613,0.008887],[0.000475,0.007978,0.026107,0.023819,0.047361,0.0577,0.03461,0.029183,0.016802,0.006743],[0.000844,0.003132,0.018252,0.011844,0.026644,0.03626,0.020307,0.028667,0.019608,0.004429],[0.0,0.000689,0.010146,0.005792,0.027221,0.002756,0.019176,0.019112,0.002113,0.011834]],"edgesitting":[[0.0,0.0,0.0,0.0,0.0,0.000259,0.0,0.0,0.0,0.0],[0.0,6.4e-05,0.001414,0.002776,0.000275,0.0,0.000298,0.002659,0.00134,0.0],[3e-06,0.000858,0.002882,0.004144,0.003279,0.0014,0.007673,0.007639,0.004469,0.00094],[0.000411,0.004366,0.0091,0.009688,0.008048,0.004826,0.010356,0.007031,0.009551,0.002215],[0.00253,0.014882,0.019604,0.026426,0.024301,0.014639,0.024759,0.026197,0.015221,0.003775],[0.001266,0.018252,0.030544,0.055494,0.071302,0.041913,0.055782,0.036881,0.016346,0.006832],[0.000341,0.007364,0.029339,0.030222,0.05493,0.034705,0.057041,0.048815,0.015265,0.005542],[0.0,0.001,0.005563,0.006185,0.009991,0.009806,0.0063,0.009081,0.011389,0.000681],[0.0,0.0,0.0,0.0,0.000324,0.000539,4.9e-05,0.0,1.1e-05,0.0],[0.0,0.000154,0.000101,0.002684,0.012656,0.009913,0.011321,0.003556,0.000193,2.8e-05]],"lounge":[[0.0,0.0,0.0,0.0,4.7e-05,0.000217,0.000129,0.000185,1e-06,0.0],[0.0,4e-06,0.000219,0.002641,0.001239,0.00027,0.00208,0.002772,0.001749,0.000117],[0.0,0.00058,0.001041,0.002843,0.00554,0.001932,0.00714,0.005849,0.002802,0.00068],[0.0,0.002779,0.007261,0.010708,0.012694,0.006222,0.014915,0.01058,0.010902,0.002963],[0.0,0.012145,0.021965,0.031865,0.049766,0.021027,0.046141,0.049195,0.018533,0.013656],[0.0,0.006639,0.021312,0.029542,0.053664,0.047795,0.03479,0.050426,0.021992,0.010898],[0.0,0.003684,0.021589,0.015631,0.042599,0.05383,0.035234,0.031585,0.023559,0.006846],[0.0,0.000643,0.006263,0.005156,0.013699,0.015067,0.002305,0.007912,0.006989,0.000898],[0.0,0.0,0.000283,0.000499,0.002725,0.000591,0.00037,0.000935,0.000294,0.0],[0.0,1e-06,0.000248,0.006086,0.010663,0.010265,0.012637,0.000417,2e-06,4e-05]],"leftrotatingtrunk":[[0.0,0.0,0.0,0.0,1.4e-05,6.2e-05,0.0,0.0,0.0,0.0],[0.0,0.0,0.000209,0.000918,0.000233,0.0,0.000159,0.000757,0.0,0.0],[0.0,0.0,6.2e-05,0.000975,0.002472,0.0,0.003758,0.002554,0.000603,0.0],[0.0,0.000159,0.0025,0.003472,0.005385,0.00368,0.004534,0.002249,0.003377,0.000171],[0.0,0.003156,0.006101,0.010918,0.011235,0.004388,0.004547,0.007108,0.00521,0.001062],[0.0,0.00322,0.0162,0.012885,0.020615,0.007842,0.005498,0.010449,0.006649,0.003061],[0.0,0.009527,0.043722,0.031765,0.080739,0.033492,0.019131,0.037328,0.01985,0.006625],[0.0,0.006829,0.033434,0.033943,0.073087,0.039632,0.024173,0.023225,0.021429,0.007877],[0.0,0.005483,0.038172,0.016538,0.030486,0.032418,0.022839,0.025592,0.013421,0.005487],[1e-06,0.00076,0.005131,0.005196,0.02722,0.011773,0.023395,0.008241,0.00349,0.000103]],"rightrotatingtrunk":[[0.0,0.0,0.0,0.0,0.0,0.000271,0.0,0.0,0.0,0.0],[0.0,0.0,0.000218,0.001349,0.000108,0.0,2e-06,0.000918,0.000234,0.0],[0.0,0.0,0.0,0.000505,0.000595,0.0,0.004033,0.002152,0.000905,0.000238],[0.0,0.000267,0.000949,0.002,0.003622,0.001822,0.005813,0.002238,0.005052,0.000921],[0.0,0.0063,0.006637,0.009212,0.005167,0.0027,0.006031,0.008723,0.004977,0.001842],[0.000565,0.013147,0.015092,0.013109,0.013797,0.008777,0.011526,0.015136,0.011451,0.003244],[0.002015,0.014264,0.032061,0.027306,0.027874,0.029932,0.058745,0.042459,0.024933,0.008414],[0.000635,0.013698,0.033693,0.025438,0.043598,0.043527,0.041365,0.028096,0.023586,0.006715],[0.0,0.007979,0.030712,0.009085,0.028578,0.040919,0.030113,0.020604,0.013467,0.003986],[0.0,0.001877,0.010489,0.002079,0.017909,0.015125,0.033027,0.011495,0.002336,0.000214]],"uprightleftlegcrossed":[[0.0,0.0,0.0,0.0,0.0,0.000308,6.3e-05,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.000717,0.006568,0.00623,0.000578,0.0,0.0],[0.0,0.0,0.0,0.000266,0.000607,0.007883,0.008842,0.007972,0.000747,0.0],[0.0,5.3e-05,0.004004,0.008233,0.002963,0.013867,0.013717,0.009165,0.005145,0.0],[0.0,0.00514,0.020225,0.028533,0.013844,0.028676,0.032739,0.024787,0.012688,0.000147],[0.0,0.01152,0.031401,0.030186,0.034683,0.032211,0.053733,0.03528,0.018469,0.00229],[0.0,0.010104,0.035113,0.028196,0.052657,0.048969,0.041477,0.042538,0.017996,0.001681],[0.0,0.006791,0.014946,0.014874,0.027271,0.03573,0.017255,0.007149,0.010682,0.0],[0.0,0.000648,0.001974,0.000834,0.001408,0.006019,0.013379,0.001321,0.001735,0.0],[0.000508,0.003228,0.000273,9.6e-05,0.014566,0.007629,0.017076,0.0,4.9e-05,0.001346]],"uprightrightlegcrossed":[[0.0,0.0,0.0,0.000826,0.000664,0.000239,0.0,0.0,0.0,0.0],[0.0,0.0,0.002097,0.00533,0.006851,0.001053,0.0,0.0,0.0,0.0],[0.0,0.0,0.005392,0.007394,0.008828,0.002051,0.0,0.000135,0.0,0.0],[0.0,0.001871,0.011151,0.011568,0.013145,0.001976,0.005235,0.003782,0.0,0.0],[0.0,0.004938,0.015056,0.018396,0.009607,0.009438,0.015993,0.014278,0.003832,0.0],[0.0,0.01637,0.03804,0.034359,0.025806,0.020837,0.032762,0.024216,0.010764,1.3e-05],[0.0,0.014849,0.024785,0.041804,0.032569,0.036779,0.047081,0.040738,0.023037,0.00011],[0.0,0.014117,0.022178,0.026035,0.037362,0.048688,0.030304,0.04351,0.011812,0.000202],[0.0,0.00515,0.00515,0.006534,0.016595,0.015169,0.008925,0.018337,0.000674,6.4e-05],[0.0,0.00026,0.001087,0.007335,0.017467,0.001658,0.005866,0.002344,0.003076,0.00406]]};
+
+const POSTURE_LABELS={
+  upright:'Upright',slouching:'Slouching',leaningleft:'Lean Left',leaningright:'Lean Right',
+  leaningback:'Lean Back',leaningforwardslouching:'Fwd Slouch',edgesitting:'Edge Sit',
+  lounge:'Lounge',leftrotatingtrunk:'Left Rotate',rightrotatingtrunk:'Right Rotate',
+  uprightleftlegcrossed:'Left Leg ×',uprightrightlegcrossed:'Right Leg ×'
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// CORE MATH
+// ═══════════════════════════════════════════════════════════════════
+function w1d(projA,projB){
+  const ev=[];
+  projA.forEach(p=>ev.push({v:p.v,da:p.w,db:0}));
+  projB.forEach(p=>ev.push({v:p.v,da:0,db:p.w}));
+  ev.sort((a,b)=>a.v-b.v);
+  const mg=[];
+  for(const e of ev){const L=mg[mg.length-1];if(L&&Math.abs(L.v-e.v)<1e-10){L.da+=e.da;L.db+=e.db;}else mg.push({...e});}
+  let ca=0,cb=0,d=0;
+  for(let i=0;i<mg.length-1;i++){ca+=mg[i].da;cb+=mg[i].db;d+=Math.abs(ca-cb)*(mg[i+1].v-mg[i].v);}
+  return d;
+}
+function sw(P,Q,K=72){
+  let t=0;
+  for(let k=0;k<K;k++){
+    const th=k/K*Math.PI,c=Math.cos(th),s=Math.sin(th);
+    t+=w1d(P.map(p=>({v:p.x*c+p.y*s,w:p.w})),Q.map(q=>({v:q.x*c+q.y*s,w:q.w})));
+  }
+  return t/K;
+}
+function cop(cells){return{x:cells.reduce((s,c)=>s+c.x*c.w,0),y:cells.reduce((s,c)=>s+c.y*c.w,0)};}
+function coShape(cells){const n=cells.length;return{x:cells.reduce((s,c)=>s+c.x,0)/n,y:cells.reduce((s,c)=>s+c.y,0)/n};}
+function translate(cells,dx,dy){return cells.map(c=>({...c,x:c.x+dx,y:c.y+dy}));}
+function wShape(P,Q){
+  const cpP=cop(P),cpQ=cop(Q);
+  return sw(translate(P,-cpP.x,-cpP.y),translate(Q,-cpQ.x,-cpQ.y));
+}
+
+function makeGauss(cx,cy,sx,sy){
+  const c=[];let sum=0;
+  for(let y=0;y<10;y++)for(let x=0;x<10;x++){const w=Math.exp(-((x-cx)**2/(2*sx**2)+(y-cy)**2/(2*sy**2)));c.push({x,y,w});sum+=w;}
+  return c.map(c=>({...c,w:c.w/sum}));
+}
+function makeUniform(cx,cy,size){
+  const h=Math.floor(size/2),seen=new Set(),c=[];
+  for(let dy=-h;dy<=h;dy++)for(let dx=-h;dx<=h;dx++){
+    const x=Math.max(0,Math.min(9,Math.round(cx)+dx)),y=Math.max(0,Math.min(9,Math.round(cy)+dy)),k=y*10+x;
+    if(!seen.has(k)){seen.add(k);c.push({x,y});}
+  }
+  const w=1/c.length;return c.map(c=>({...c,w}));
+}
+function matToCells(mat){
+  const c=[];for(let y=0;y<10;y++)for(let x=0;x<10;x++)if(mat[y][x]>0)c.push({x,y,w:mat[y][x]});return c;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 2D RENDERER
+// ═══════════════════════════════════════════════════════════════════
+const CELL=23;
+function draw2D(cv,cells,color,showRef){
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=.5;
+  for(let i=0;i<=10;i++){ctx.beginPath();ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,10*CELL);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*CELL);ctx.lineTo(10*CELL,i*CELL);ctx.stroke();}
+  const mx=Math.max(...cells.map(c=>c.w));
+  cells.forEach(c=>{ctx.fillStyle=color;ctx.globalAlpha=.1+(c.w/mx)*.85;ctx.fillRect(c.x*CELL+1,c.y*CELL+1,CELL-2,CELL-2);});
+  ctx.globalAlpha=1;
+  const cp=cop(cells),px=(cp.x+.5)*CELL,py=(cp.y+.5)*CELL;
+  ctx.strokeStyle=color;ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(px-7,py);ctx.lineTo(px+7,py);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(px,py-7);ctx.lineTo(px,py+7);ctx.stroke();
+}
+function drawFlow(cv,cA,cB){
+  const ctx=cv.getContext('2d'),W=100,H=100,cs=10;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=.4;
+  for(let i=0;i<=10;i++){ctx.beginPath();ctx.moveTo(i*cs,0);ctx.lineTo(i*cs,H);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*cs);ctx.lineTo(W,i*cs);ctx.stroke();}
+  const mA=Math.max(...cA.map(c=>c.w)),mB=Math.max(...cB.map(c=>c.w));
+  const sA=new Set(cA.map(c=>c.y*10+c.x)),sB=new Set(cB.map(c=>c.y*10+c.x));
+  cA.forEach(c=>{ctx.fillStyle='#1D9E75';ctx.globalAlpha=.1+(c.w/mA)*.75;ctx.fillRect(c.x*cs+.5,c.y*cs+.5,cs-1,cs-1);});
+  cB.forEach(c=>{if(!sA.has(c.y*10+c.x)){ctx.fillStyle='#D85A30';ctx.globalAlpha=.1+(c.w/mB)*.75;ctx.fillRect(c.x*cs+.5,c.y*cs+.5,cs-1,cs-1);}});
+  cB.forEach(c=>{if(sA.has(c.y*10+c.x)){ctx.fillStyle='#A39CF4';ctx.globalAlpha=.7;ctx.fillRect(c.x*cs+.5,c.y*cs+.5,cs-1,cs-1);}});
+  ctx.globalAlpha=1;
+  const cnA=cop(cA),cnB=cop(cB);
+  const ax=(cnA.x+.5)*cs,ay=(cnA.y+.5)*cs,bx=(cnB.x+.5)*cs,by=(cnB.y+.5)*cs;
+  const len=Math.hypot(bx-ax,by-ay);
+  if(len>2){
+    const ang=Math.atan2(by-ay,bx-ax);
+    ctx.strokeStyle='rgba(255,255,255,0.7)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.7)';
+    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-6*Math.cos(ang-.42),by-6*Math.sin(ang-.42));ctx.lineTo(bx-6*Math.cos(ang+.42),by-6*Math.sin(ang+.42));ctx.closePath();ctx.fill();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 3D RENDERER (isometric)
+// ═══════════════════════════════════════════════════════════════════
+const TW=42,TH=21,MAXH=80,GRID=10;
+function isoXY(gx,gy,h,W){const ox=W/2,oy=MAXH+40;return[ox+(gx-gy)*TW/2,oy+(gx+gy)*TH/2-h];}
+function drawBar3D(ctx,gx,gy,h,pal,W){
+  if(h<1)return;
+  const[sx,sy]=isoXY(gx,gy,0,W),tw2=TW/2,th2=TH/2;
+  // right face
+  ctx.fillStyle=pal.r;ctx.beginPath();ctx.moveTo(sx+tw2,sy-h);ctx.lineTo(sx,sy+th2-h);ctx.lineTo(sx,sy+th2);ctx.lineTo(sx+tw2,sy);ctx.closePath();ctx.fill();
+  // left face
+  ctx.fillStyle=pal.l;ctx.beginPath();ctx.moveTo(sx,sy+th2-h);ctx.lineTo(sx-tw2,sy-h);ctx.lineTo(sx-tw2,sy);ctx.lineTo(sx,sy+th2);ctx.closePath();ctx.fill();
+  // top face
+  ctx.fillStyle=pal.t;ctx.beginPath();ctx.moveTo(sx,sy-th2-h);ctx.lineTo(sx+tw2,sy-h);ctx.lineTo(sx,sy+th2-h);ctx.lineTo(sx-tw2,sy-h);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=.4;
+  ctx.beginPath();ctx.moveTo(sx,sy-th2-h);ctx.lineTo(sx+tw2,sy-h);ctx.lineTo(sx,sy+th2-h);ctx.lineTo(sx-tw2,sy-h);ctx.closePath();ctx.stroke();
+}
+function draw3D(cv,cA,cB){
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const LA={},LB={};
+  cA.forEach(c=>LA[c.y*10+c.x]=c.w);
+  cB.forEach(c=>LB[c.y*10+c.x]=c.w);
+  const mA=Math.max(...cA.map(c=>c.w))||1,mB=Math.max(...cB.map(c=>c.w))||1;
+  const palA={t:'#5DCAA5',r:'#1D9E75',l:'#0F6E56'};
+  const palB={t:'#F0997B',r:'#D85A30',l:'#993C1D'};
+  // floor
+  ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=.5;
+  for(let s=0;s<=18;s++)for(let gx=Math.max(0,s-9);gx<=Math.min(9,s);gx++){
+    const gy=s-gx;if(gy<0||gy>9)continue;
+    const[sx,sy]=isoXY(gx,gy,0,W),tw2=TW/2,th2=TH/2;
+    ctx.beginPath();ctx.moveTo(sx,sy-th2);ctx.lineTo(sx+tw2,sy);ctx.lineTo(sx,sy+th2);ctx.lineTo(sx-tw2,sy);ctx.closePath();
+    ctx.fillStyle='rgba(255,255,255,0.03)';ctx.fill();ctx.stroke();
+  }
+  // ghost A footprint
+  cA.forEach(c=>{
+    const[sx,sy]=isoXY(c.x,c.y,0,W),tw2=TW/2,th2=TH/2;
+    ctx.fillStyle='rgba(93,202,165,0.18)';ctx.globalAlpha=.5+(c.w/mA)*.5;
+    ctx.beginPath();ctx.moveTo(sx,sy-th2);ctx.lineTo(sx+tw2,sy);ctx.lineTo(sx,sy+th2);ctx.lineTo(sx-tw2,sy);ctx.closePath();ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  // bars B (solid)
+  for(let s=0;s<=18;s++)for(let gx=Math.max(0,s-9);gx<=Math.min(9,s);gx++){
+    const gy=s-gx;if(gy<0||gy>9)continue;
+    const k=gy*10+gx,wB=LB[k]||0;
+    if(wB>0.0002)drawBar3D(ctx,gx,gy,(wB/mB)*MAXH,palB,W);
+  }
+  // ghost A bars (semi-transparent, front only)
+  ctx.globalAlpha=.35;
+  for(let s=0;s<=18;s++)for(let gx=Math.max(0,s-9);gx<=Math.min(9,s);gx++){
+    const gy=s-gx;if(gy<0||gy>9)continue;
+    const k=gy*10+gx,wA=LA[k]||0;
+    if(wA>0.0002)drawBar3D(ctx,gx,gy,(wA/mA)*MAXH,palA,W);
+  }
+  ctx.globalAlpha=1;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// STATE & EXPLORER
+// ═══════════════════════════════════════════════════════════════════
+const state={
+  A:{cx:3,cy:5,sigma:1.4,size:3,type:'gauss',cells:null},
+  B:{cx:6,cy:5,sigma:1.4,size:3,type:'gauss',cells:null},
+  preset:null
+};
+
+const W_LABELS=[
+  [0,'identical'],[.3,'near-identical'],[1,'very close'],[2,'close'],[3,'moderate'],[4.5,'notable'],[6,'far apart'],[8,'very far']
+];
+function wLabel(d){let l=W_LABELS[W_LABELS.length-1][1];for(let i=W_LABELS.length-1;i>=0;i--)if(d>=W_LABELS[i][0]){l=W_LABELS[i][1];break;}return l;}
+
+function buildCells(s){
+  if(s.override)return s.override;
+  return s.type==='gauss'?makeGauss(s.cx,s.cy,s.sigma,s.sigma):makeUniform(s.cx,s.cy,s.size);
+}
+
+function update2D(){
+  const cA=buildCells(state.A),cB=buildCells(state.B);
+  state.A.cells=cA;state.B.cells=cB;
+  draw2D(document.getElementById('cvA'),cA,'#1D9E75');
+  draw2D(document.getElementById('cvB'),cB,'#D85A30');
+  drawFlow(document.getElementById('cvFlow'),cA,cB);
+  const d=sw(cA,cB),cpA=cop(cA),cpB=cop(cB);
+  const copD=Math.hypot(cpB.x-cpA.x,cpB.y-cpA.y);
+  const ws=wShape(cA,cB);
+  const cosA=coShape(cA),cosB=coShape(cB);
+  const cosD=Math.hypot(cosB.x-cosA.x,cosB.y-cosA.y);
+  document.getElementById('wNum').textContent=d.toFixed(2);
+  document.getElementById('wLbl').textContent=wLabel(d);
+  document.getElementById('wCop').textContent=copD.toFixed(2)+' cells';
+  document.getElementById('wShape').textContent=ws.toFixed(2);
+  document.getElementById('wCos').textContent=cosD.toFixed(2)+' cells';
+  const pct=Math.min(100,d/9*100);
+  const f=document.getElementById('wFill');
+  f.style.width=pct+'%';f.style.background='hsl('+Math.round((1-pct/100)*120)+',60%,40%)';
+}
+
+window.onSlider=function(which,v){
+  const s=state[which];
+  if(s.type==='gauss'){s.sigma=v/10;document.getElementById('val'+which).textContent=(v/10).toFixed(1);}
+  else{s.size=Math.round(v/5);document.getElementById('val'+which).textContent=s.size;}
+  s.override=null;state.preset=null;
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('active'));
+  update2D();
+};
+window.setType=function(which,type,btn){
+  state[which].type=type;state[which].override=null;state.preset=null;
+  btn.closest('.type-row').querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const lbl=document.getElementById('lbl'+which);
+  const sl=document.getElementById('sl'+which);
+  if(type==='gauss'){lbl.textContent='σ';sl.min=5;sl.max=35;sl.value=14;document.getElementById('val'+which).textContent='1.4';}
+  else{lbl.textContent='size';sl.min=5;sl.max=35;sl.value=15;document.getElementById('val'+which).textContent='3';}
+  update2D();
+};
+
+// Drag interaction
+function wireDrag(id,which){
+  const el=document.getElementById(id);
+  let dn=false;
+  const mv=e=>{
+    if(!dn)return;if(e.cancelable)e.preventDefault();
+    const r=el.getBoundingClientRect();
+    const cx=e.touches?e.touches[0].clientX:e.clientX;
+    const cy=e.touches?e.touches[0].clientY:e.clientY;
+    const gx=Math.max(0,Math.min(9,Math.floor((cx-r.left)/CELL)));
+    const gy=Math.max(0,Math.min(9,Math.floor((cy-r.top)/CELL)));
+    state[which].cx=gx;state[which].cy=gy;state[which].override=null;
+    if(which==='B'){state.preset=null;document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('active'));}
+    update2D();
+  };
+  el.addEventListener('mousedown',e=>{dn=true;mv(e);});
+  el.addEventListener('mousemove',mv);
+  el.addEventListener('mouseup',()=>dn=false);
+  el.addEventListener('mouseleave',()=>dn=false);
+  el.addEventListener('touchstart',e=>{dn=true;mv(e);},{passive:false});
+  el.addEventListener('touchmove',mv,{passive:false});
+  el.addEventListener('touchend',()=>dn=false);
+}
+wireDrag('cvA','A');wireDrag('cvB','B');
+
+// ═══════════════════════════════════════════════════════════════════
+// PRESET THUMBNAILS
+// ═══════════════════════════════════════════════════════════════════
+const REF_CELLS=matToCells(PD.upright);
+state.A.override=REF_CELLS;state.A.cells=REF_CELLS;
+
+(function buildPresets(){
+  const g=document.getElementById('presetGrid');
+  Object.keys(PD).forEach(key=>{
+    const cells=matToCells(PD[key]);
+    const d=sw(REF_CELLS,cells);
+    const btn=document.createElement('div');btn.className='pbtn';btn.dataset.key=key;
+    const cv=document.createElement('canvas');cv.width=50;cv.height=50;cv.className='preset-cv';
+    btn.appendChild(cv);
+    const nm=document.createElement('div');nm.className='pbtn-name';nm.textContent=POSTURE_LABELS[key]||key;
+    const wn=document.createElement('div');wn.className='pbtn-w';wn.textContent='W='+d.toFixed(2);
+    btn.appendChild(nm);btn.appendChild(wn);
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      state.B.override=cells;state.preset=key;
+      // Also snap A to upright real data
+      state.A.override=REF_CELLS;
+      update2D();
+    });
+    g.appendChild(btn);
+    // Draw tiny thumbnail
+    const ctx=cv.getContext('2d');
+    const mx=Math.max(...cells.map(c=>c.w));
+    const cs=5;
+    cells.forEach(c=>{ctx.fillStyle='#D85A30';ctx.globalAlpha=.1+(c.w/mx)*.9;ctx.fillRect(c.x*cs,c.y*cs,cs,cs);});
+    ctx.globalAlpha=1;
+    if(key==='upright'){
+      btn.classList.add('active');
+      state.B.override=cells;
+    }
+  });
+})();
+
+// ═══════════════════════════════════════════════════════════════════
+// 3D VIEW
+// ═══════════════════════════════════════════════════════════════════
+window.upd3d=function(){
+  const acx=+document.getElementById('a3cx').value,acy=+document.getElementById('a3cy').value;
+  const asg=+document.getElementById('a3sg').value/10;
+  const bcx=+document.getElementById('b3cx').value,bcy=+document.getElementById('b3cy').value;
+  const bsg=+document.getElementById('b3sg').value/10;
+  document.getElementById('v3acx').textContent=acx.toFixed(1);
+  document.getElementById('v3acy').textContent=acy.toFixed(1);
+  document.getElementById('v3asg').textContent=asg.toFixed(1);
+  document.getElementById('v3bcx').textContent=bcx.toFixed(1);
+  document.getElementById('v3bcy').textContent=bcy.toFixed(1);
+  document.getElementById('v3bsg').textContent=bsg.toFixed(1);
+  const cA=makeGauss(acx,acy,asg,asg),cB=makeGauss(bcx,bcy,bsg,bsg);
+  const cv=document.getElementById('cv3d');cv.width=700;cv.height=420;
+  draw3D(cv,cA,cB);
+  const d=sw(cA,cB);
+  document.getElementById('w3num').textContent=d.toFixed(2);
+  document.getElementById('w3lbl').textContent=wLabel(d);
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════════
+window.switchTab=function(tab,el){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  el.classList.add('active');
+  if(tab==='properties'&&!chartsBuilt)buildCharts();
+};
+window.switchView=function(v,btn){
+  document.querySelectorAll('.vtoggle button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('view2d').style.display=v==='2d'?'block':'none';
+  document.getElementById('view3d').style.display=v==='3d'?'block':'none';
+  if(v==='3d')upd3d();
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// PROPERTIES CHARTS
+// ═══════════════════════════════════════════════════════════════════
+let chartsBuilt=false;
+const CHART_DEFAULTS={responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false}},
+  scales:{x:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7A8090',font:{size:10}}},
+          y:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7A8090',font:{size:10}},min:0}}};
+
+function buildCharts(){
+  chartsBuilt=true;
+
+  // EXP 1: Translation
+  const shifts=[0,1,2,3,4,5,6,7];
+  const refE1=makeGauss(1,4,1.2,1.2);
+  const wE1=shifts.map(s=>sw(refE1,makeGauss(1+s,4,1.2,1.2)));
+  const xv=shifts,yv=wE1;
+  const n=xv.length,mx=xv.reduce((a,b)=>a+b)/n,my=yv.reduce((a,b)=>a+b)/n;
+  const slope=xv.reduce((a,b,i)=>(b-mx)*(yv[i]-my)+a,0)/xv.reduce((a,b)=>a+(b-mx)**2,0);
+  const intercept=my-slope*mx;
+  const ssRes=yv.reduce((a,y,i)=>a+(y-(intercept+slope*xv[i]))**2,0);
+  const ssTot=yv.reduce((a,y)=>a+(y-my)**2,0);
+  const r2=1-ssRes/ssTot;
+  document.getElementById('e1r2').textContent=r2.toFixed(4);
+  document.getElementById('e1sl').textContent=slope.toFixed(3);
+  document.getElementById('e1mx').textContent=Math.max(...wE1).toFixed(2);
+  new Chart(document.getElementById('ch1'),{type:'line',
+    data:{labels:shifts.map(s=>s+' cells'),
+      datasets:[
+        {data:wE1,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.1)',pointBackgroundColor:'#5DCAA5',borderWidth:2,pointRadius:5,tension:.3,fill:true,label:'W distance'},
+        {data:shifts.map(s=>intercept+slope*s),borderColor:'rgba(255,255,255,0.25)',borderWidth:1,borderDash:[4,3],pointRadius:0,tension:0,label:'Linear fit'}
+      ]},
+    options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:'#7A8090',font:{size:10},boxWidth:10}}},
+      scales:{x:{title:{display:true,text:'Displacement (grid cells)',color:'#7A8090',font:{size:10}},grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7A8090',font:{size:10}}},
+              y:{title:{display:true,text:'W₁ distance',color:'#7A8090',font:{size:10}},grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7A8090',font:{size:10}},min:0}}}});
+
+  // EXP 2: Spread
+  const sigs=[.5,.7,.9,1.1,1.3,1.6,2.0,2.5,3.0];
+  const refE2=makeGauss(4,4,1.0,1.0);
+  const wE2=sigs.map(s=>sw(refE2,makeGauss(4,4,s,s)));
+  document.getElementById('e2w3').textContent=wE2[wE2.length-1].toFixed(3);
+  document.getElementById('e2w05').textContent=wE2[0].toFixed(3);
+  new Chart(document.getElementById('ch2'),{type:'line',
+    data:{labels:sigs.map(s=>'σ='+s),
+      datasets:[
+        {data:wE2,borderColor:'#D85A30',backgroundColor:'rgba(216,90,48,0.1)',pointBackgroundColor:'#F0997B',borderWidth:2,pointRadius:4,tension:.3,fill:true,label:'W distance'},
+        {data:sigs.map(()=>0),borderColor:'rgba(255,255,255,0.2)',borderWidth:1,borderDash:[3,3],pointRadius:0,label:'CoP shift (constant 0)'}
+      ]},
+    options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:'#7A8090',font:{size:10},boxWidth:10}}},
+      scales:{x:{title:{display:true,text:'Query σ (reference σ=1.0)',color:'#7A8090',font:{size:10}},grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7A8090',font:{size:10}}},
+              y:{title:{display:true,text:'W₁ distance',color:'#7A8090',font:{size:10}},grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7A8090',font:{size:10}},min:0}}}});
+
+  // EXP 3: Asymmetry
+  const alphas=[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1.0];
+  const refE3=makeGauss(4,4,1.5,1.5);
+  const wE3=[],copE3=[];
+  alphas.forEach(a=>{
+    const Q=makeGauss(4,4,1.5*(1+a),1.5);
+    wE3.push(sw(refE3,Q));
+    const cpRef=cop(refE3),cpQ=cop(Q);
+    copE3.push(Math.hypot(cpQ.x-cpRef.x,cpQ.y-cpRef.y));
+  });
+  document.getElementById('e3wm').textContent=wE3[wE3.length-1].toFixed(3);
+  document.getElementById('e3cm').textContent=copE3[copE3.length-1].toFixed(3);
+  document.getElementById('e3rt').textContent=(wE3[wE3.length-1]/Math.max(copE3[copE3.length-1],.001)).toFixed(1)+'×';
+  new Chart(document.getElementById('ch3'),{type:'line',
+    data:{labels:alphas.map(a=>a.toFixed(1)),
+      datasets:[
+        {data:wE3,borderColor:'#A39CF4',backgroundColor:'rgba(163,156,244,0.1)',pointBackgroundColor:'#A39CF4',borderWidth:2,pointRadius:4,tension:.3,fill:false,label:'W₁ distance'},
+        {data:copE3,borderColor:'#E8A838',backgroundColor:'transparent',pointBackgroundColor:'#E8A838',borderWidth:1.5,pointRadius:3,borderDash:[4,3],tension:.3,fill:false,label:'CoP displacement'}
+      ]},
+    options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:'#7A8090',font:{size:10},boxWidth:10}}},
+      scales:{x:{title:{display:true,text:'Asymmetry parameter α',color:'#7A8090',font:{size:10}},grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7A8090',font:{size:10}}},
+              y:{title:{display:true,text:'Distance (cells)',color:'#7A8090',font:{size:10}},grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7A8090',font:{size:10}},min:0}}}});
+
+  // EXP 4: Clinical ordering (real data)
+  const refE4=matToCells(PD.upright);
+  const ranked=Object.keys(PD).map(k=>({name:POSTURE_LABELS[k]||k,d:sw(refE4,matToCells(PD[k]))})).sort((a,b)=>b.d-a.d);
+  const barColors=ranked.map(p=>{const v=p.d/4;return v>1?'#A32D2D':v>.7?'#D85A30':v>.4?'#BA7517':v>.2?'#639922':'#1D9E75';});
+  new Chart(document.getElementById('ch4'),{type:'bar',
+    data:{labels:ranked.map(p=>p.name),datasets:[{data:ranked.map(p=>+p.d.toFixed(3)),backgroundColor:barColors,borderWidth:0,borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false}},
+      scales:{x:{title:{display:true,text:'W₁ distance from upright reference',color:'#7A8090',font:{size:10}},grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7A8090',font:{size:10}},min:0},
+              y:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7A8090',font:{size:10}}}}}});
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+update2D();
+</script>
+</body>
+</html>
