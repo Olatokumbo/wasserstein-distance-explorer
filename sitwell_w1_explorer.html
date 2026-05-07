@@ -235,13 +235,13 @@ footer span{color:var(--text2);}
         <div class="dpanel-lbl b">Distribution B · Current Posture</div>
         <div class="dcv-wrap" id="wrapB"><canvas id="cvB" width="230" height="230"></canvas></div>
         <div class="type-row">
-          <button class="tbtn active" onclick="setType('B','gauss',this)">● Gaussian</button>
-          <button class="tbtn" onclick="setType('B','uniform',this)">■ Uniform</button>
+          <button class="tbtn" onclick="setType('B','gauss',this)">● Gaussian</button>
+          <button class="tbtn active" onclick="setType('B','uniform',this)">■ Uniform</button>
         </div>
         <div class="ctrl">
-          <span class="clbl" id="lblB">σ</span>
-          <input type="range" id="slB" min="5" max="35" value="14" step="1" oninput="onSlider('B',+this.value)">
-          <span class="cval" id="valB">1.4</span>
+          <span class="clbl" id="lblB">size</span>
+          <input type="range" id="slB" min="5" max="35" value="15" step="1" oninput="onSlider('B',+this.value)">
+          <span class="cval" id="valB">3</span>
         </div>
       </div>
 
@@ -569,8 +569,8 @@ function draw3D(cv,cA,cB){
 // STATE & EXPLORER
 // ═══════════════════════════════════════════════════════════════════
 const state={
-  A:{cx:3,cy:5,sigma:1.4,size:3,type:'gauss',cells:null},
-  B:{cx:6,cy:5,sigma:1.4,size:3,type:'gauss',cells:null},
+  A:{cx:3,cy:5,sigma:1.4,size:3,type:'uniform',cells:null},
+  B:{cx:6,cy:5,sigma:1.4,size:3,type:'uniform',cells:null},
   preset:null
 };
 
@@ -653,7 +653,6 @@ wireDrag('cvA','A');wireDrag('cvB','B');
 // PRESET THUMBNAILS
 // ═══════════════════════════════════════════════════════════════════
 const REF_CELLS=matToCells(PD.upright);
-state.A.override=REF_CELLS;state.A.cells=REF_CELLS;
 
 (function buildPresets(){
   const g=document.getElementById('presetGrid');
@@ -681,10 +680,6 @@ state.A.override=REF_CELLS;state.A.cells=REF_CELLS;
     const cs=5;
     cells.forEach(c=>{ctx.fillStyle='#D85A30';ctx.globalAlpha=.1+(c.w/mx)*.9;ctx.fillRect(c.x*cs,c.y*cs,cs,cs);});
     ctx.globalAlpha=1;
-    if(key==='upright'){
-      btn.classList.add('active');
-      state.B.override=cells;
-    }
   });
 })();
 
